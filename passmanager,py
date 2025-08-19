@@ -1,0 +1,73 @@
+from cryptography.fernet import Fernet
+import os
+
+# File to store passwords
+PASSWORD_FILE = "passwords.txt"
+KEY_FILE = "key.key"
+
+# Generate encryption key if not exists
+def generate_key():
+    if not os.path.exists(KEY_FILE):
+        key = Fernet.generate_key()
+        with open(KEY_FILE, "wb") as key_file:
+            key_file.write(key)
+
+# Load encryption key
+def load_key():
+    return open(KEY_FILE, "rb").read()
+
+# Encrypt and save password
+def add_password(service, username, password):
+    key = load_key()
+    fernet = Fernet(key)
+    encrypted_pw = fernet.encrypt(password.encode())
+
+    with open(PASSWORD_FILE, "a") as f:
+        f.write(f"{service}|{username}|{encrypted_pw.decode()}\n")
+    print("Password saved successfully.")
+
+# Retrieve and decrypt passwords
+def view_passwords():
+    key = load_key()
+    fernet = Fernet(key)
+
+    if not os.path.exists(PASSWORD_FILE):
+        print("⚠ No passwords saved yet.")
+        return
+
+    with open(PASSWORD_FILE, "r") as f:
+        for line in f:
+            service, username, encrypted_pw = line.strip().split("|")
+            decrypted_pw = fernet.decrypt(encrypted_pw.encode()).decode()
+            print(f"🔹 {service} - {username} - {decrypted_pw}")
+
+# Main menu
+def main():
+    generate_key()
+
+    while True:
+        print("\n==== Simple Password Manager ====")
+        print("1. Add new password")
+        print("2. View saved passwords")
+        print("3. Exit")
+
+        choice = input("Enter choice: ")
+
+        if choice == "1":
+            service = input("Service Name: ")
+            username = input("Username: ")
+            password = input("Password: ")
+            add_password(service, username, password)
+
+        elif choice == "2":
+            view_passwords()
+
+        elif choice == "3":
+            print(" Exiting... Stay safe!")
+            break
+
+        else:
+            print(" Invalid choice, try again.")
+
+if __name__ == "__main__":
+    main()
